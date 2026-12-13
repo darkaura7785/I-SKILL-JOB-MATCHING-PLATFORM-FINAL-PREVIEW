@@ -202,13 +202,16 @@ def _render_demographics(prefix: str) -> None:
 
     with c_country:
         if scope == SCOPE_INTERNATIONAL:
-            st.text_input(
+            intl_countries = [c for c in SUPPORTED_COUNTRIES if c != "India"]
+            default_country = current["country"] if current["country"] in intl_countries else "United Arab Emirates"
+            st.selectbox(
                 "Target country",
-                value=current["country"],
+                options=intl_countries,
+                index=intl_countries.index(default_country) if default_country in intl_countries else 0,
                 key=f"demo_{prefix}_country",
                 on_change=_stamp_demographics,
                 args=(prefix,),
-                placeholder="e.g. UAE, UK, Canada, Germany",
+                help="Search or pick from 42 supported international markets.",
             )
 
     with st.expander("Optional filters (Age & Gender)", expanded=False):
