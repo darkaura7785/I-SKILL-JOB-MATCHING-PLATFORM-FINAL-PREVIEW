@@ -278,14 +278,12 @@ html, body, .stApp, [data-testid="stAppViewContainer"] {
 /* ── Role Match Cards ─────────────────────────────────────────────────────── */
 .match-card {
   position: relative;
-  background: var(--bg-card);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: linear-gradient(145deg, rgba(17, 24, 43, 0.94), rgba(12, 17, 31, 0.97));
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   padding: 1.35rem 1.5rem;
   margin-bottom: 0.9rem;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.04);
   transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s ease, box-shadow 0.24s ease;
   animation: fadeSlideUp 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -435,9 +433,8 @@ html, body, .stApp, [data-testid="stAppViewContainer"] {
 
 /* ── Live Job Cards ───────────────────────────────────────────────────────── */
 .job-listing-card {
-  background: var(--bg-card);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  position: relative;
+  background: linear-gradient(145deg, rgba(17, 24, 43, 0.94), rgba(12, 17, 31, 0.97));
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   padding: 1.2rem 1.35rem;
@@ -446,7 +443,7 @@ html, body, .stApp, [data-testid="stAppViewContainer"] {
   justify-content: space-between;
   align-items: center;
   gap: 1.25rem;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.04);
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, background 0.22s ease;
   animation: fadeSlideUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -458,6 +455,8 @@ html, body, .stApp, [data-testid="stAppViewContainer"] {
 }
 
 .job-info-col {
+  position: relative;
+  z-index: 1;
   flex: 1 1 auto;
   min-width: 0;
 }
@@ -492,6 +491,8 @@ html, body, .stApp, [data-testid="stAppViewContainer"] {
 }
 
 .job-actions-col {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
@@ -576,8 +577,18 @@ html, body, .stApp, [data-testid="stAppViewContainer"] {
   .job-listing-card {
     flex-direction: column;
     align-items: stretch;
+    animation: none;
+  }
+  .job-listing-card:hover {
+    transform: none;
+  }
+  .job-info-col {
+    flex: none;
+    width: 100%;
   }
   .job-actions-col {
+    flex: none;
+    width: 100%;
     flex-direction: row;
     flex-wrap: wrap;
     min-width: 0;

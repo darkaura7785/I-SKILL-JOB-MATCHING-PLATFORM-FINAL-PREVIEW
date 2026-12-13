@@ -869,12 +869,14 @@ def _gather_live_pool(
             except Exception:
                 pass
 
-    # Deduplicate by (title, company) preserving order
+    # Deduplicate by normalized (title, company) so punctuation/dash variants collapse
     seen = set()
     deduped: List[Dict[str, Any]] = []
     for job in pool:
-        key = (job.get("job_title", "").lower(), job.get("company", "").lower())
-        if not key[0] or key in seen:
+        norm_title = re.sub(r"[^a-z0-9]+", " ", job.get("job_title", "").lower()).strip()
+        norm_comp = re.sub(r"[^a-z0-9]+", " ", job.get("company", "").lower()).strip()
+        key = (norm_title, norm_comp)
+        if not norm_title or key in seen:
             continue
         seen.add(key)
         deduped.append(job)
