@@ -137,6 +137,9 @@ st.markdown("""
         </div>
     </details>
 </nav>
+""", unsafe_allow_html=True)
+
+st.markdown("""
 <div id="profile" class="page-intro">
     <h1 class="page-intro__title">Skill-to-Job Matcher</h1>
     <p class="page-intro__sub">Upload a resume or select your skills to evaluate role compatibility and browse active openings.</p>

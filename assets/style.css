@@ -86,6 +86,7 @@ html, body, .stApp, [data-testid="stAppViewContainer"] {
   position: sticky;
   top: 3.15rem;
   z-index: 90;
+  background-color: var(--bg-main);
 }
 
 .top-nav {
@@ -95,8 +96,8 @@ html, body, .stApp, [data-testid="stAppViewContainer"] {
   justify-content: space-between;
   gap: 1rem;
   padding: 0.7rem 0;
-  margin-bottom: 1.75rem;
-  background: rgba(13, 13, 13, 0.88);
+  margin-bottom: 0.75rem;
+  background: rgba(13, 13, 13, 0.96);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border);
