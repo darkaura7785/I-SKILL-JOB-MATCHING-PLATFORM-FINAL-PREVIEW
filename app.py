@@ -10,6 +10,7 @@ Workflow:
 4. Job Openings Recommendations
 """
 
+import html
 import os
 import sys
 from typing import Any, Dict
@@ -27,7 +28,34 @@ from models.keyword_extractor import (
     CANONICAL_SKILL_MAP,
 )
 from utils.matcher import rank_top_roles
-from utils.job_fetcher import fetch_jobs_for_role, SUPPORTED_COUNTRIES
+from utils.job_fetcher import fetch_live_jobs_for_role, SUPPORTED_COUNTRIES
+
+def _get_config_secret(name: str) -> str:
+    """Reads an optional API credential from environment, .env, or st.secrets."""
+    val = os.environ.get(name, "").strip()
+    if val:
+        return val
+    env_path = os.path.join(CURRENT_DIR, ".env")
+    if os.path.exists(env_path):
+        try:
+            with open(env_path, encoding="utf-8") as fh:
+                for line in fh:
+                    line = line.strip()
+                    if not line or line.startswith("#") or "=" not in line:
+                        continue
+                    k, v = line.split("=", 1)
+                    if k.strip() == name:
+                        return v.strip().strip('"').strip("'")
+        except OSError:
+            pass
+    try:
+        secret_val = st.secrets.get(name, "")
+        if secret_val:
+            return str(secret_val).strip()
+    except Exception:
+        pass
+    return ""
+
 
 # ── Shared UI vocabulary ─────────────────────────────────────────────────────
 EDU_OPTIONS = [
@@ -92,6 +120,25 @@ with st.sidebar:
         "Add your age, gender and preferred job market below — they only fine-tune "
         "suitability, they never hide a role from you."
     )
+    st.markdown("---")
+    with st.expander("Live Job API Settings (Optional)"):
+        st.caption(
+            "Public live feeds (Jobicy, Himalayas, Arbeitnow, Remotive) run automatically "
+            "with no key. Add free Adzuna keys below for local India/city on-site listings."
+        )
+        st.text_input(
+            "Adzuna App ID",
+            value=_get_config_secret("ADZUNA_APP_ID"),
+            key="adzuna_app_id",
+            placeholder="Optional",
+        )
+        st.text_input(
+            "Adzuna App Key",
+            value=_get_config_secret("ADZUNA_APP_KEY"),
+            type="password",
+            key="adzuna_app_key",
+            placeholder="Optional",
+        )
 
 # ── Header ────────────────────────────────────────────────────────────────────
 st.markdown("""
@@ -509,8 +556,11 @@ if st.session_state.get("analyzed"):
 
         # ── Job Openings ─────────────────────────────────────────────────────
         st.markdown("---")
-        st.markdown("### Curated Live Job Openings")
-        st.caption("Aggregated opportunities aligned with your top matched role profile.")
+        st.markdown("### Live & Curated Job Openings")
+        st.caption(
+            "Automatically fetches live openings from public job APIs (Jobicy, Himalayas, Arbeitnow, Remotive"
+            " + optional Adzuna) and falls back to curated openings when offline or unmatched."
+        )
 
         c_filter1, c_filter2, c_filter3 = st.columns([2, 1, 1])
         with c_filter1:
@@ -532,35 +582,68 @@ if st.session_state.get("analyzed"):
                 index=market_options.index(default_market),
             )
 
-        jobs = fetch_jobs_for_role(
-            selected_role,
-            work_type_filter=work_type,
-            limit=5,
-            country_filter=None if listing_market == "All" else listing_market,
-            country=active_country,
-        )
+        with st.spinner(f"Searching live current openings for {selected_role}…"):
+            jobs, job_stats = fetch_live_jobs_for_role(
+                selected_role,
+                work_type_filter=work_type,
+                limit=5,
+                country_filter=None if listing_market == "All" else listing_market,
+                country=active_country,
+                adzuna_app_id=st.session_state.get("adzuna_app_id", ""),
+                adzuna_app_key=st.session_state.get("adzuna_app_key", ""),
+            )
 
         if jobs:
+            st.caption(
+                f"Showing **{job_stats['live_count']} live API** opening(s) and "
+                f"**{job_stats['sample_count']} curated sample** fallback(s)."
+            )
             for job in jobs:
+                is_live = bool(job.get("is_live"))
+                src_label = html.escape(str(job.get("source") or ("Live" if is_live else "Sample")))
+                badge_html = (
+                    f"<span class='source-badge source-badge-live'>LIVE • {src_label}</span>"
+                    if is_live
+                    else f"<span class='source-badge source-badge-sample'>SAMPLE • {src_label}</span>"
+                )
+                posted = html.escape(str(job.get("posted_date") or ""))
+                posted_span = f"<span>Posted: {posted}</span>" if posted else ""
+                title_esc = html.escape(str(job.get("job_title") or ""))
+                company_esc = html.escape(str(job.get("company") or ""))
+                loc_esc = html.escape(str(job.get("location") or ""))
+                wt_esc = html.escape(str(job.get("work_type") or ""))
+                sal_esc = html.escape(str(job.get("salary_range") or ""))
+                country_esc = html.escape(str(job.get("country") or "India"))
+                skills_esc = html.escape(str(job.get("skills_required") or ""))
+                apply_url = str(job.get("apply_url") or "#")
+                if not (apply_url.startswith("https://") or apply_url.startswith("http://")):
+                    apply_url = "#"
+                apply_esc = html.escape(apply_url, quote=True)
+                li_esc = html.escape(str(job.get("live_search_linkedin") or "#"), quote=True)
+                in_esc = html.escape(str(job.get("live_search_indeed") or "#"), quote=True)
+
                 st.markdown(f"""
                 <div class="job-listing-card">
                     <div>
-                        <div style="font-size:1.05rem;font-weight:600;color:#0f172a;">{job.get('job_title')}</div>
-                        <div class="job-meta-row">
-                            <span>{job.get('company')}</span>
-                            <span>{job.get('location')}</span>
-                            <span>{job.get('work_type')}</span>
-                            <span>{job.get('salary_range')}</span>
-                            <span>{job.get('country', 'India')}</span>
+                        <div style="font-size:1.05rem;font-weight:600;color:#f1f5f9;">
+                            {title_esc}{badge_html}
                         </div>
-                        <div style="font-size:0.85rem;color:#475569;margin-top:0.5rem;">
-                            <strong>Skills:</strong> {job.get('skills_required')}
+                        <div class="job-meta-row">
+                            <span>{company_esc}</span>
+                            <span>{loc_esc}</span>
+                            <span>{wt_esc}</span>
+                            <span>{sal_esc}</span>
+                            <span>{country_esc}</span>
+                            {posted_span}
+                        </div>
+                        <div style="font-size:0.85rem;color:#94a3b8;margin-top:0.5rem;">
+                            <strong>Skills / Tags:</strong> {skills_esc}
                         </div>
                     </div>
                     <div>
-                        <a href="{job.get('apply_url','#')}" target="_blank" class="apply-button-link">Apply Now</a>
-                        <a href="{job.get('live_search_linkedin','#')}" target="_blank" class="apply-button-link" style="margin-top:0.4rem;background:#0f172a;">Search LinkedIn</a>
-                        <a href="{job.get('live_search_indeed','#')}" target="_blank" class="apply-button-link" style="margin-top:0.4rem;background:#2557a7;">Search Indeed</a>
+                        <a href="{apply_esc}" target="_blank" rel="noopener" class="apply-button-link">Apply Now</a>
+                        <a href="{li_esc}" target="_blank" rel="noopener" class="apply-button-link" style="margin-top:0.4rem;background:#0f172a;">Search LinkedIn</a>
+                        <a href="{in_esc}" target="_blank" rel="noopener" class="apply-button-link" style="margin-top:0.4rem;background:#2557a7;">Search Indeed</a>
                     </div>
                 </div>
                 """, unsafe_allow_html=True)
