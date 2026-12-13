@@ -81,17 +81,22 @@ html, body, .stApp, [data-testid="stAppViewContainer"] {
 }
 
 /* ── Minimal Sticky Navbar ────────────────────────────────────────────────── */
-.top-nav {
+[data-testid="stElementContainer"]:has(.top-nav),
+.element-container:has(.top-nav) {
   position: sticky;
-  top: 0;
-  z-index: 50;
+  top: 3.15rem;
+  z-index: 90;
+}
+
+.top-nav {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
   padding: 0.7rem 0;
   margin-bottom: 1.75rem;
-  background: rgba(13, 13, 13, 0.86);
+  background: rgba(13, 13, 13, 0.88);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border);
