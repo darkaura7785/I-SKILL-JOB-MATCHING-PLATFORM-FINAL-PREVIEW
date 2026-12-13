@@ -119,12 +119,27 @@ with st.sidebar:
         placeholder="Optional",
     )
 
-# ── Header ────────────────────────────────────────────────────────────────────
+# ── Sticky Minimal Navbar & Page Intro ────────────────────────────────────────
 st.markdown("""
-<div class="app-header">
-    <div class="hero-kicker"><span class="hero-dot"></span>LIVE ROLE &amp; JOB MATCHING</div>
-    <div class="app-title">Skill-to-Job Matcher</div>
-    <div class="app-subtitle">Upload a resume or pick your skills to benchmark role fit and browse active openings.</div>
+<nav class="top-nav" aria-label="Primary">
+    <a class="top-nav__brand" href="#profile">SkillMatch</a>
+    <div class="top-nav__links">
+        <a class="top-nav__link" href="#profile">Profile</a>
+        <a class="top-nav__link" href="#matches">Role Matches</a>
+        <a class="top-nav__link" href="#openings">Openings</a>
+    </div>
+    <details class="mobile-nav">
+        <summary aria-label="Open menu">Menu</summary>
+        <div class="mobile-nav__menu">
+            <a class="mobile-nav__item" href="#profile">Profile</a>
+            <a class="mobile-nav__item" href="#matches">Role Matches</a>
+            <a class="mobile-nav__item" href="#openings">Openings</a>
+        </div>
+    </details>
+</nav>
+<div id="profile" class="page-intro">
+    <h1 class="page-intro__title">Skill-to-Job Matcher</h1>
+    <p class="page-intro__sub">Upload a resume or select your skills to evaluate role compatibility and browse active openings.</p>
 </div>
 """, unsafe_allow_html=True)
 
@@ -366,12 +381,42 @@ with tab_manual:
             key="manual_skills_input",
         )
 
+        _EXP_TIERS = {"Fresher": 0.0, "Junior": 2.0, "Mid-Level": 4.0, "Senior": 7.0}
+
+        def _tier_from_years(yrs: float) -> str:
+            if yrs <= 0.0:
+                return "Fresher"
+            if yrs <= 2.5:
+                return "Junior"
+            if yrs <= 5.5:
+                return "Mid-Level"
+            return "Senior"
+
+        def _on_tier_change() -> None:
+            tier = st.session_state.get("manual_exp_tier")
+            if tier in _EXP_TIERS:
+                st.session_state["manual_exp_input"] = _EXP_TIERS[tier]
+
+        def _on_slider_change() -> None:
+            yrs = float(st.session_state.get("manual_exp_input", 0.0))
+            st.session_state["manual_exp_tier"] = _tier_from_years(yrs)
+
+        st.session_state.setdefault("manual_exp_input", 2.0)
+        st.session_state.setdefault("manual_exp_tier", _tier_from_years(st.session_state["manual_exp_input"]))
+
         col_exp, col_edu = st.columns(2)
         with col_exp:
-            manual_exp    = st.slider(
+            st.segmented_control(
+                "Experience level",
+                options=list(_EXP_TIERS.keys()),
+                key="manual_exp_tier",
+                on_change=_on_tier_change,
+            )
+            manual_exp = st.slider(
                 "Experience (years)",
-                0.0, 20.0, 2.0, 0.5,
+                0.0, 20.0, step=0.5,
                 key="manual_exp_input",
+                on_change=_on_slider_change,
             )
             manual_intern = st.number_input(
                 "Internship (months)",
@@ -425,7 +470,7 @@ if st.session_state.get("analyzed"):
         exp_pill = f"{active_exp}y exp" + (f" + {active_intern}m intern" if active_intern > 0 else "")
         basis_pill = html.escape(f"{exp_pill} • {active_edu} • {market_label}")
         st.markdown(
-            f"<div class='section-head'>"
+            f"<div id='matches' class='section-head'>"
             f"<span class='section-head-title'>Top Role Matches</span>"
             f"<span class='section-head-pill'>{basis_pill}</span>"
             f"</div>",
@@ -496,7 +541,7 @@ if st.session_state.get("analyzed"):
             st.markdown("<div style='margin-bottom:1.1rem;'></div>", unsafe_allow_html=True)
 
         # ── Job Openings ─────────────────────────────────────────────────────
-        st.markdown("<div style='margin-top:0.75rem;'></div>", unsafe_allow_html=True)
+        st.markdown("<div id='openings' style='margin-top:0.75rem;'></div>", unsafe_allow_html=True)
 
         c_filter1, c_filter2, c_filter3 = st.columns([2, 1, 1])
         with c_filter1:
